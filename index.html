@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Attendance manager </title><meta name="title" content="Attendance manager "><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Attendance - Dump Money Solution</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
+
+    <style>
+      :root {
+        --primary-color: #4338ca; --primary-hover: #3730a3; --secondary-color: #eef2ff;
+        --text-color: #111827; --text-light: #6b7280; --border-color: #d1d5db;
+        --background-color: #f9fafb; --card-background: #ffffff; --danger-color: #ef4444;
+        --success-color: #22c55e; --font-family: 'Inter', sans-serif;
+        --border-radius: 0.5rem; --box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: var(--font-family); background-color: var(--background-color); color: var(--text-color);
+        display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 2rem 1rem;
+      }
+      #root { width: 100%; max-width: 1200px; }
+      .container { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+      .page { display: none; width: 100%; }
+      .page.active { display: block; }
+
+      .auth-card { background-color: var(--card-background); border-radius: var(--border-radius); box-shadow: var(--box-shadow); padding: 2.5rem; width: 100%; max-width: 400px; border: 1px solid var(--border-color); margin: 0 auto; }
+      .auth-card h1 { font-size: 1.75rem; text-align: center; margin-bottom: 0.5rem; }
+      .auth-card p { text-align: center; color: var(--text-light); margin-bottom: 2rem; }
+      .form-group { margin-bottom: 1.25rem; }
+      .form-group label { display: block; font-weight: 500; margin-bottom: 0.5rem; font-size: 0.875rem; }
+      .form-group input, .form-group select { width: 100%; padding: 0.75rem 1rem; border-radius: var(--border-radius); border: 1px solid var(--border-color); font-size: 1rem; font-family: inherit; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+      .btn { width: 100%; padding: 0.875rem 1rem; border: none; border-radius: var(--border-radius); font-size: 1rem; font-weight: 600; cursor: pointer; transition: background-color 0.2s; display: flex; justify-content: center; align-items: center; gap: 0.5rem; }
+      .btn-primary { background-color: var(--primary-color); color: white; }
+      .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+      .btn-secondary { background-color: #f3f4f6; color: var(--text-color); border: 1px solid var(--border-color); }
+      .btn:disabled { background-color: #9ca3af; cursor: not-allowed; }
+      .error-message { color: var(--danger-color); text-align: center; margin-bottom: 1rem; }
+      .link { color:var(--primary-color); cursor:pointer; font-weight:500; text-decoration: none; }
+      .link:hover { text-decoration: underline; }
+
+      .dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+      .dashboard-header h1 { font-size: 2rem; }
+      .btn-logout { padding: 0.5rem 1rem; background-color: #f3f4f6; color: var(--text-color); width: auto; border: 1px solid var(--border-color); }
+      
+      .main-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+      .card { background-color: var(--card-background); border-radius: var(--border-radius); box-shadow: var(--box-shadow); padding: 1.5rem; border: 1px solid var(--border-color); }
+      .card h2 { font-size: 1.25rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; }
+      
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+      th { background-color: #f9fafb; font-size: 0.8rem; text-transform: uppercase; color: var(--text-light); }
+      .table-container { max-height: 50vh; overflow-y: auto; }
+      
+      .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(17, 24, 39, 0.6); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 1rem; }
+      .modal-overlay.active { display: flex; }
+      .modal-content { background-color: var(--card-background); border-radius: var(--border-radius); width: 100%; max-width: 500px; text-align: center; }
+      .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); }
+      .modal-header h2 { font-size: 1.25rem; text-align: left; }
+      .btn-close { background: none; border: none; font-size: 2rem; cursor: pointer; color: var(--text-light); line-height: 1; }
+      .modal-body { padding: 2rem; }
+      .modal-footer { display: flex; justify-content: center; gap: 1rem; padding: 1.5rem; border-top: 1px solid var(--border-color); background-color: var(--background-color); }
+      #qr-code-canvas { border: 1px solid var(--border-color); }
+      #face-status { font-weight: 500; min-height: 24px; margin-top: 1rem; }
+
+      @media (max-width: 900px) { .main-layout { grid-template-columns: 1fr; } }
+    </style>
+
+
+    <div id="root">
+        <div class="container">
+            <div id="loading-page" class="page active"><p>Loading...</p></div>
+
+            <div id="auth-page" class="page">
+                 <div class="auth-card">
+                    <h1 id="auth-title">Staff Manager Login</h1>
+                    <p id="auth-subtitle">Sign in with your registered mobile number.</p>
+                    <form id="auth-form">
+                        <p id="auth-error" class="error-message" style="display: none;"></p>
+                        <div class="form-group"><label for="auth-mobile">Mobile Number</label><input type="tel" id="auth-mobile" name="mobile" required=""></div>
+                        <button type="submit" id="auth-button" class="btn btn-primary" style="margin-top: 1rem;">Sign In</button>
+                    </form>
+                    <p style="text-align: center; margin-top: 1.5rem;">
+                        <span id="auth-toggle-text">Don't have an account? </span>
+                        <span class="link" id="auth-toggle-link">Sign Up</span>
+                    </p>
+                    <p style="text-align: center; margin-top: 1.5rem;"><a href="./index.html" class="link" target="_top">Back to Home</a></p>
+                </div>
+            </div>
+            
+            <div id="dashboard-page" class="page">
+                <div class="dashboard-header">
+                    <h1 id="welcome-header">Staff Management</h1>
+                    <button id="logout-button" class="btn btn-logout">Logout</button>
+                </div>
+                
+                <div class="main-layout">
+                    <div class="card">
+                        <h2 id="staff-form-title">Add New Staff Member</h2>
+                        <form id="add-staff-form">
+                            <input type="hidden" id="staff-id">
+                            <div class="form-group">
+                                <label for="staff-name">Staff Name</label>
+                                <input type="text" id="staff-name" required="">
+                            </div>
+                            <div class="form-group">
+                                <label for="staff-mobile">Mobile Number</label>
+                                <input type="tel" id="staff-mobile" required="">
+                            </div>
+                            <div class="form-group">
+                                <label for="employee-type">Employee Type</label>
+                                <select id="employee-type">
+                                    <option value="salaried" selected="">Salaried Staff</option>
+                                    <option value="piece_rate">Piece Rate Worker</option>
+                                </select>
+                            </div>
+                            <div id="salaried-group" class="form-grid">
+                                <div class="form-group">
+                                    <label for="monthly-salary">Monthly Salary (₹)</label>
+                                    <input type="number" id="monthly-salary" min="0" step="100">
+                                </div>
+                                <div class="form-group">
+                                    <label for="overtime-rate">Overtime Rate (₹/hr)</label>
+                                    <input type="number" id="overtime-rate" min="0" step="1" value="0">
+                                </div>
+                            </div>
+                            <div class="form-group" id="piece-rate-group" style="display: none;">
+                                <label for="piece-rate">Piece Rate (₹ per piece)</label>
+                                <input type="number" id="piece-rate" name="pieceRate" min="0" step="0.01">
+                            </div>
+
+                            <div style="margin-top: 2rem;">
+                                <button type="submit" id="submit-staff-btn" class="btn btn-primary" style="width: auto;">+ Add Staff Member</button>
+                                <button type="button" id="cancel-edit-btn" class="btn btn-secondary" style="width: auto; display:none; margin-left: 1rem;">Cancel Edit</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="card">
+                         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1.5rem;">
+                            <h2 style="margin: 0; padding: 0; border: none;">Staff List</h2>
+                            <button id="mark-attendance-btn" class="btn btn-primary" style="width: auto; padding: 0.5rem 1rem; font-size: 0.9rem;">📷 Mark Attendance</button>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Name</th><th>Mobile</th><th>Pay Info</th><th>Actions</th></tr></thead>
+                                <tbody id="staff-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="qr-display-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="qr-modal-title">Staff QR Code</h2>
+                    <button class="btn-close" data-close="qr-display-modal">×</button>
+                </div>
+                <div class="modal-body">
+                    <canvas id="qr-code-canvas"></canvas>
+                </div>
+                <div class="modal-footer">
+                    <button id="print-qr-btn" class="btn btn-primary" style="width: auto;">Print QR</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="attendance-scanner-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Scan to Mark Attendance</h2>
+                    <button class="btn-close" data-close="attendance-scanner-modal">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="attendance-qr-reader" style="width: 100%; border: 1px solid var(--border-color); border-radius: var(--border-radius);"></div>
+                    <p id="attendance-scan-result" style="text-align: center; font-weight: bold; margin-top: 1rem; min-height: 24px;"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
+    import { getFirestore, doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp, onSnapshot, orderBy, setDoc, deleteDoc, Timestamp, updateDoc } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2yF3_AdR-GFhkJudVQn5nMj2tjq7uRsA",
+      authDomain: "dump-money-cfd01.firebaseapp.com",
+      databaseURL: "https://dump-money-cfd01-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "dump-money-cfd01",
+      storageBucket: "dump-money-cfd01.appspot.com",
+      messagingSenderId: "589708288715",
+      appId: "1:589708288715:web:1031ab4eb2a767bf92314e",
+      measurementId: "G-8JPWPL06C0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let currentManager = null;
+    let staffListUnsubscribe = null;
+    let isLogin = true;
+    let staffListCache = [];
+    let attendanceQrScanner = null;
+
+    const pages = document.querySelectorAll('.page');
+    const showPage = (pageId) => pages.forEach(p => p.classList.toggle('active', p.id === pageId));
+
+    const toggleAuthMode = () => {
+        isLogin = !isLogin;
+        const form = document.getElementById('auth-form');
+        document.getElementById('auth-title').textContent = isLogin ? 'Staff Manager Login' : 'Create Manager Account';
+        document.getElementById('auth-subtitle').textContent = isLogin ? 'Sign in with your registered mobile number.' : 'Create your account to manage staff.';
+        document.getElementById('auth-button').textContent = isLogin ? 'Sign In' : 'Create Account';
+        document.getElementById('auth-toggle-text').textContent = isLogin ? "Don't have an account? " : "Already have an account? ";
+        document.getElementById('auth-toggle-link').textContent = isLogin ? 'Sign Up' : 'Sign In';
+        document.getElementById('auth-error').style.display = 'none';
+        form.reset();
+    };
+    document.getElementById('auth-toggle-link').addEventListener('click', toggleAuthMode);
+
+    const setupUserSession = (managerData) => {
+        currentManager = managerData;
+        sessionStorage.setItem('dms-manager-id', managerData.id);
+        document.getElementById('welcome-header').textContent = `Staff Management (${managerData.name})`;
+        showPage('dashboard-page');
+        listenForStaff();
+    };
+
+    const handleLogout = () => {
+        if (staffListUnsubscribe) staffListUnsubscribe();
+        sessionStorage.removeItem('dms-manager-id');
+        currentManager = null;
+        showPage('auth-page');
+    };
+
+    const checkAuth = async () => {
+        const managerId = sessionStorage.getItem('dms-manager-id');
+        if (managerId) {
+            try {
+                const docRef = doc(db, 'managers', managerId);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    setupUserSession({ id: docSnap.id, ...docSnap.data() });
+                } else {
+                    handleLogout();
+                }
+            } catch (error) {
+                console.error("Auth check failed:", error);
+                handleLogout();
+            }
+        } else {
+            showPage('auth-page');
+        }
+    };
+    
+    document.getElementById('logout-button').addEventListener('click', handleLogout);
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const mobile = e.target.elements.mobile.value.trim();
+        const errorEl = document.getElementById('auth-error');
+        const submitBtn = document.getElementById('auth-button');
+        errorEl.style.display = 'none';
+        submitBtn.disabled = true;
+
+        try {
+            if (isLogin) {
+                const q = query(collection(db, "managers"), where("mobile", "==", mobile));
+                const snapshot = await getDocs(q);
+                if (snapshot.empty) {
+                    throw new Error("Invalid mobile number. Manager account not found.");
+                }
+                const userDoc = snapshot.docs[0];
+                setupUserSession({ id: userDoc.id, ...userDoc.data() });
+            } else { // Signup
+                const q = query(collection(db, 'managers'), where('mobile', '==', mobile));
+                const snapshot = await getDocs(q);
+                if (!snapshot.empty) throw new Error("A manager with this mobile number already exists.");
+                
+                const name = prompt("Please enter your full name:");
+                if (!name || name.trim() === '') throw new Error("Name is required for signup.");
+                
+                await addDoc(collection(db, 'managers'), {
+                    name: name.trim(),
+                    mobile: mobile,
+                    createdAt: serverTimestamp()
+                });
+                alert("Account created successfully! Please log in.");
+                toggleAuthMode();
+            }
+        } catch (error) {
+            errorEl.textContent = error.message;
+            errorEl.style.display = 'block';
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+
+    const resetStaffForm = () => {
+        document.getElementById('add-staff-form').reset();
+        document.getElementById('staff-id').value = '';
+        document.getElementById('staff-form-title').textContent = 'Add New Staff Member';
+        document.getElementById('submit-staff-btn').textContent = '+ Add Staff Member';
+        document.getElementById('cancel-edit-btn').style.display = 'none';
+        document.getElementById('employee-type').dispatchEvent(new Event('change'));
+    };
+
+    document.getElementById('cancel-edit-btn').addEventListener('click', resetStaffForm);
+
+    document.getElementById('employee-type').addEventListener('change', (e) => {
+        document.getElementById('salaried-group').style.display = e.target.value === 'salaried' ? 'grid' : 'none';
+        document.getElementById('piece-rate-group').style.display = e.target.value === 'piece_rate' ? 'block' : 'none';
+    });
+
+    document.getElementById('add-staff-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const staffId = document.getElementById('staff-id').value;
+        const name = document.getElementById('staff-name').value.trim();
+        const mobile = document.getElementById('staff-mobile').value.trim();
+        const type = document.getElementById('employee-type').value;
+        const btn = e.target.querySelector('#submit-staff-btn');
+        btn.disabled = true;
+
+        try {
+            if (!staffId) { 
+                const q = query(collection(db, 'staffMembers'), where('mobile', '==', mobile));
+                const snapshot = await getDocs(q);
+                if (!snapshot.empty) throw new Error("A staff member with this mobile already exists.");
+            }
+            
+            const staffData = {
+                name,
+                mobile,
+                employeeType: type,
+                ...(staffId ? {} : { createdAt: serverTimestamp() })
+            };
+
+            if (type === 'salaried') {
+                staffData.monthlySalary = parseFloat(document.getElementById('monthly-salary').value) || 0;
+                staffData.overtimeRate = parseFloat(document.getElementById('overtime-rate').value) || 0;
+            } else if (type === 'piece_rate') {
+                const rate = document.getElementById('piece-rate').value;
+                if (!rate || parseFloat(rate) <= 0) {
+                    throw new Error("Please enter a valid piece rate for the worker.");
+                }
+                staffData.pieceRate = parseFloat(rate);
+            }
+            
+            const docRef = staffId ? doc(db, 'staffMembers', staffId) : doc(collection(db, 'staffMembers'));
+            await setDoc(docRef, staffData, { merge: true });
+            
+            resetStaffForm();
+        } catch(error) {
+            alert(`Error: ${error.message}`);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+    
+    const getLocalDateString = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+    const onAttendanceScanSuccess = async (decodedText) => {
+        stopAttendanceScanner();
+        const resultEl = document.getElementById('attendance-scan-result');
+        const staff = staffListCache.find(s => s.id === decodedText);
+
+        if (!staff) {
+            resultEl.style.color = 'var(--danger-color)';
+            resultEl.textContent = `❌ Error! QR code does not match any staff member.`;
+            setTimeout(startAttendanceScanner, 3000);
+            return;
+        }
+        
+        resultEl.style.color = 'var(--text-light)';
+        resultEl.textContent = `Processing for ${staff.name}...`;
+
+        try {
+            const now = new Date();
+            const docId = `${getLocalDateString(now)}_${staff.id}`;
+            const attendanceDocRef = doc(db, 'attendanceLogs', docId);
+            const attendanceDoc = await getDoc(attendanceDocRef);
+
+            if (!attendanceDoc.exists()) { // Clocking IN
+                await setDoc(attendanceDocRef, {
+                    staffId: staff.id, staffName: staff.name, method: 'QR Scan',
+                    date: Timestamp.fromDate(new Date(now.getFullYear(), now.getMonth(), now.getDate())),
+                    timeIn: Timestamp.fromDate(now), isLate: false, status: 'Present' // Simplified isLate logic for this scanner
+                });
+                resultEl.style.color = 'var(--success-color)';
+                resultEl.textContent = `✅ Welcome, ${staff.name}! Clocked IN.`;
+            } else { // Clocking OUT
+                const logData = attendanceDoc.data();
+                if (logData.timeOut) {
+                     resultEl.style.color = 'var(--warning-color)';
+                     resultEl.textContent = `⚠️ ${staff.name} has already clocked out today.`;
+                } else {
+                    await updateDoc(attendanceDocRef, { timeOut: Timestamp.fromDate(now) });
+                    resultEl.style.color = 'var(--success-color)';
+                    resultEl.textContent = `✅ Goodbye, ${staff.name}! Clocked OUT.`;
+                }
+            }
+        } catch (error) {
+            resultEl.style.color = 'var(--danger-color)';
+            resultEl.textContent = `❌ Error: ${error.message}`;
+        }
+        
+        setTimeout(() => {
+            resultEl.textContent = 'Scan next staff member...';
+            startAttendanceScanner(true);
+        }, 3000);
+    };
+
+    const startAttendanceScanner = (isRestart = false) => {
+        if (!isRestart) {
+            document.getElementById('attendance-scanner-modal').classList.add('active');
+            document.getElementById('attendance-scan-result').textContent = 'Point QR code at the camera...';
+        }
+
+        if (attendanceQrScanner && attendanceQrScanner.isScanning) return;
+        
+        attendanceQrScanner = new Html5Qrcode("attendance-qr-reader");
+        attendanceQrScanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: {width: 250, height: 250} },
+            onAttendanceScanSuccess,
+            () => {}
+        ).catch(err => {
+            document.getElementById('attendance-scan-result').textContent = 'Error starting scanner.';
+        });
+    };
+
+    const stopAttendanceScanner = () => {
+        if (attendanceQrScanner && attendanceQrScanner.isScanning) {
+            attendanceQrScanner.stop().catch(err => console.error("Error stopping scanner:", err));
+        }
+        attendanceQrScanner = null;
+    };
+
+
+    const listenForStaff = () => {
+        if (staffListUnsubscribe) staffListUnsubscribe();
+        const q = query(collection(db, 'staffMembers'), orderBy('name'));
+        staffListUnsubscribe = onSnapshot(q, (snapshot) => {
+            const tableBody = document.getElementById('staff-table-body');
+            staffListCache = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+            if (staffListCache.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center;">No staff members added yet.</td></tr>`;
+                return;
+            }
+
+            tableBody.innerHTML = staffListCache.map(staff => {
+                let payInfo = '';
+                if (staff.employeeType === 'piece_rate') {
+                    payInfo = `₹${staff.pieceRate || 0}/pc`;
+                } else {
+                    payInfo = `₹${staff.monthlySalary || 0}/mo`;
+                    if (staff.overtimeRate > 0) {
+                        payInfo += `, ₹${staff.overtimeRate}/hr OT`;
+                    }
+                }
+
+                return `
+                    <tr>
+                        <td>${staff.name}</td>
+                        <td>${staff.mobile}</td>
+                        <td>${payInfo}</td>
+                        <td style="display:flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <button class="btn btn-secondary" data-action="edit" data-id="${staff.id}" style="width:auto; padding:0.25rem 0.75rem; font-size:0.8rem;">Edit</button>
+                            <button class="btn btn-secondary" data-action="qr" data-id="${staff.id}" data-name="${staff.name}" style="width:auto; padding:0.25rem 0.75rem; font-size:0.8rem;">QR</button>
+                            <button class="btn" data-action="delete" data-id="${staff.id}" style="width:auto; padding:0.25rem 0.75rem; font-size:0.8rem; background-color: var(--danger-color); color: white;">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        });
+        
+        document.getElementById('mark-attendance-btn').addEventListener('click', startAttendanceScanner);
+    };
+
+    document.getElementById('staff-table-body').addEventListener('click', e => {
+        const button = e.target.closest('button[data-id]');
+        if (button) {
+            const { action, id, name } = button.dataset;
+            if (action === 'qr') {
+                const modal = document.getElementById('qr-display-modal');
+                document.getElementById('qr-modal-title').textContent = `QR for ${name}`;
+                const canvas = document.getElementById('qr-code-canvas');
+                
+                QRCode.toCanvas(canvas, id, { width: 250, errorCorrectionLevel: 'H' }, (error) => {
+                    if (error) console.error(error);
+                    modal.classList.add('active');
+                });
+            } else if (action === 'edit') {
+                const staff = staffListCache.find(s => s.id === id);
+                if (staff) {
+                    resetStaffForm();
+                    document.getElementById('staff-id').value = staff.id;
+                    document.getElementById('staff-name').value = staff.name;
+                    document.getElementById('staff-mobile').value = staff.mobile;
+                    document.getElementById('employee-type').value = staff.employeeType;
+                    
+                    if (staff.employeeType === 'salaried') {
+                        document.getElementById('monthly-salary').value = staff.monthlySalary || '';
+                        document.getElementById('overtime-rate').value = staff.overtimeRate || '0';
+                    } else if (staff.employeeType === 'piece_rate') {
+                        document.getElementById('piece-rate').value = staff.pieceRate || '';
+                    }
+
+                    document.getElementById('employee-type').dispatchEvent(new Event('change'));
+                    document.getElementById('staff-form-title').textContent = `Edit ${staff.name}`;
+                    document.getElementById('submit-staff-btn').textContent = 'Update Staff Member';
+                    document.getElementById('cancel-edit-btn').style.display = 'inline-flex';
+                    window.scrollTo(0, 0);
+                }
+            } else if (action === 'delete') {
+                const staff = staffListCache.find(s => s.id === id);
+                if (staff && confirm(`Are you sure you want to delete ${staff.name}? This cannot be undone.`)) {
+                    deleteDoc(doc(db, 'staffMembers', id)).catch(err => alert('Error: ' + err.message));
+                }
+            }
+        }
+    });
+    
+    document.querySelectorAll('.btn-close').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const modalId = btn.dataset.close;
+            document.getElementById(modalId).classList.remove('active');
+            if (modalId === 'attendance-scanner-modal') {
+                stopAttendanceScanner();
+            }
+        });
+    });
+
+    document.getElementById('print-qr-btn').addEventListener('click', () => {
+        const canvas = document.getElementById('qr-code-canvas');
+        const dataUrl = canvas.toDataURL();
+        const windowContent = `
+            <!DOCTYPE html>
+            <html>
+                <head><title>Print QR Code</title></head>
+                <body style="text-align:center;">
+                    <img src="${dataUrl}" style="width: 80%; max-width: 400px;">
+                    <script>window.onload = () => { window.print(); window.close(); };<\/script>
+                </body>
+            </html>
+        `;
+        const printWin = window.open('', '', 'width=600,height=600');
+        printWin.document.open();
+        printWin.document.write(windowContent);
+        printWin.document.close();
+    });
+
+    checkAuth();
+</script>
+
+<script src="./script.js"></script></body></html>
